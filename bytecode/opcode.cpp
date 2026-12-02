@@ -1612,6 +1612,47 @@ void Annotate::exec(Interpreter *vm) {
     } else if (name == annots::CONVERTER) {
         op_assert(fn, mslib::create_type_error(diags::Diagnostic(*vm->get_src_file(), diags::CONVERTER_ON_NONFUN,
             d->get_type()->get_name().c_str())));
+        // Parsing for annotations with lists - @converter(["a", "a2"], ["b", "b2"])
+        if (auto lv = dyn_cast<ListValue>(v)) {
+            auto vls = lv->get_vals();
+            if (lv->size() == 2) {
+                auto src_frm = dyn_cast<ListValue>(vls[0]);
+                auto dst_frm = dyn_cast<ListValue>(vls[1]);
+                if (src_frm && dst_frm && src_frm->size() > 0 && dst_frm->size() > 0) {
+                    for (auto src_nm : src_frm->get_vals()) {
+                        auto s1 = dyn_cast<StringValue>(src_nm);
+                        op_assert(s1, mslib::create_type_error(diags::Diagnostic(*vm->get_src_file(), diags::CONV_LIST_NON_STRING, src_nm->get_type()->get_name().c_str())));
+                        for (auto dst_nm: dst_frm->get_vals()) {
+                            auto s2 = dyn_cast<StringValue>(dst_nm);
+                            op_assert(s2, mslib::create_type_error(diags::Diagnostic(*vm->get_src_file(), diags::CONV_LIST_NON_STRING, dst_nm->get_type()->get_name().c_str())));
+                            Interpreter::add_converter(s1->get_value(), s2->get_value(), fn);
+                        }
+                    }
+                    return;
+                }
+                // Version where src or dst is not list but string
+                if (src_frm || dst_frm) {
+                    auto src_str = dyn_cast<StringValue>(vls[0]);
+                    if (src_str && dst_frm && dst_frm->size() > 0) {
+                        for (auto dst_nm: dst_frm->get_vals()) {
+                            auto s2 = dyn_cast<StringValue>(dst_nm);
+                            op_assert(s2, mslib::create_type_error(diags::Diagnostic(*vm->get_src_file(), diags::CONV_LIST_NON_STRING, dst_nm->get_type()->get_name().c_str())));
+                            Interpreter::add_converter(src_str->get_value(), s2->get_value(), fn);
+                        }
+                        return;
+                    }
+                    auto dst_str = dyn_cast<StringValue>(vls[1]);
+                    if (dst_str && src_frm && src_frm->size() > 0) {
+                        for (auto src_nm : src_frm->get_vals()) {
+                            auto s1 = dyn_cast<StringValue>(src_nm);
+                            op_assert(s1, mslib::create_type_error(diags::Diagnostic(*vm->get_src_file(), diags::CONV_LIST_NON_STRING, src_nm->get_type()->get_name().c_str())));
+                            Interpreter::add_converter(s1->get_value(), dst_str->get_value(), fn);
+                        }
+                        return;
+                    }
+                }
+            }
+        }
         auto args = get_str_list_annot(v, 2, name, vm);
         Interpreter::add_converter(args[0], args[1], fn);
     } else if (name == annots::GENERATOR) {

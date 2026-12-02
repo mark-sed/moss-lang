@@ -73,3 +73,56 @@ m.v = true
     delete bc;
     delete mod;
 }
+
+/** Test to make sure that object and class has access only to its attributes */
+TEST(Interpreter, ConverterLists){
+    ustring code = R"(
+@converter(["m", "m1", "m2"], ["n", "n1", "n2", "n3"])
+fun fmn(txt) {}
+
+@converter(["j"], ["k", "k2"])
+fun fmn2(txt) {}
+
+@converter("one", ["t1", "t2"])
+fun fmn3(txt) {}
+
+@converter(["p1", "p2", "p3"], "z1")
+fun fmn3(txt) {}
+)";
+
+    SourceFile sf(code, SourceFile::SourceType::STRING);
+    Parser parser(sf);
+
+    auto mod = dyn_cast<ir::Module>(parser.parse());
+
+    auto bc = new Bytecode();
+    bcgen::BytecodeGen cgen(bc);
+    cgen.generate(mod);
+
+    Interpreter *i = new Interpreter(bc, nullptr, true);
+    i->run();
+
+    EXPECT_EQ(i->get_exit_code(), 0);
+
+    for (auto s1: std::vector<ustring>{"m", "m1", "m2"}) {
+        for (auto s2: std::vector<ustring>{"n", "n1", "n2", "n3"}) {
+            EXPECT_EQ(i->get_converter(s1, s2).size(), 1);
+        }
+    }
+
+    EXPECT_EQ(i->get_converter("j", "k").size(), 1);
+    EXPECT_EQ(i->get_converter("j", "k2").size(), 1);
+
+    EXPECT_EQ(i->get_converter("one", "t1").size(), 1);
+    EXPECT_EQ(i->get_converter("one", "t2").size(), 1);
+
+    EXPECT_EQ(i->get_converter("p1", "z1").size(), 1);
+    EXPECT_EQ(i->get_converter("p2", "z1").size(), 1);
+    EXPECT_EQ(i->get_converter("p3", "z1").size(), 1);
+
+    EXPECT_EQ(i->get_converter("m", "k").size(), 0);
+
+    delete i;
+    delete bc;
+    delete mod;
+}

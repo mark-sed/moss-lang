@@ -252,6 +252,8 @@ enum DiagID : unsigned {
     FLOAT_FORMAT_BAD_PATTERN,///< When float formatting is not correct
     BAD_TYPE_IN_LIST_CONSTR,///< When List(sizes, elem) constructor has non-int in sizes
     NEG_VAL_IN_LIST_CONSTR, ///< When List(sizes, elem) value in sizes is negative
+    CONV_LIST_NON_STRING,   ///< When value in converter list is not a string
+    GEN_LIST_NON_STRING,    ///< When value in generatot list is not a string
 
     NUMBER_OF_IDS           ///< This value should not be reported it can be used to get the amount of IDs
 };
@@ -483,6 +485,8 @@ static const char * DIAG_MSGS[] = {
     "Float formatting pattern '%s' is incorrect",
     "List of sizes for multi dimensional List creation has to contain only Int values, got '%s'",
     "Negative List dimension size ('%ld') in List constructor",
+    "All values in converter format list have to be String, found '%s'",
+    "All values in generator format list have to be String, found '%s'",
 };
 
 /// \brief ID of diagnostic error
