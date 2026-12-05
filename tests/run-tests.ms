@@ -474,7 +474,7 @@ fun test_function_overwriting(name) {
 }
 
 fun test_annotations(name) {
-    ~expect_pass("annotations.ms", name, "caught\ncaught\ncaught\n", "")
+    ~expect_pass("annotations.ms", name, "caught\ncaught\ncaught\ncaught\ncaught\n", "")
 }
 
 fun test_iterators(name) {

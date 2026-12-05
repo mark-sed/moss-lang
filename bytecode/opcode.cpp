@@ -1616,6 +1616,8 @@ void Annotate::exec(Interpreter *vm) {
         if (auto lv = dyn_cast<ListValue>(v)) {
             auto vls = lv->get_vals();
             if (lv->size() == 2) {
+                // Push here before registering in case of failed typecheck
+                std::vector<std::pair<ustring, ustring>> formats;
                 auto src_frm = dyn_cast<ListValue>(vls[0]);
                 auto dst_frm = dyn_cast<ListValue>(vls[1]);
                 if (src_frm && dst_frm && src_frm->size() > 0 && dst_frm->size() > 0) {
@@ -1625,8 +1627,11 @@ void Annotate::exec(Interpreter *vm) {
                         for (auto dst_nm: dst_frm->get_vals()) {
                             auto s2 = dyn_cast<StringValue>(dst_nm);
                             op_assert(s2, mslib::create_type_error(diags::Diagnostic(*vm->get_src_file(), diags::CONV_LIST_NON_STRING, dst_nm->get_type()->get_name().c_str())));
-                            Interpreter::add_converter(s1->get_value(), s2->get_value(), fn);
+                            formats.push_back({s1->get_value(), s2->get_value()});
                         }
+                    }
+                    for (auto [s1, s2]: formats) {
+                        Interpreter::add_converter(s1, s2, fn);
                     }
                     return;
                 }
@@ -1637,7 +1642,10 @@ void Annotate::exec(Interpreter *vm) {
                         for (auto dst_nm: dst_frm->get_vals()) {
                             auto s2 = dyn_cast<StringValue>(dst_nm);
                             op_assert(s2, mslib::create_type_error(diags::Diagnostic(*vm->get_src_file(), diags::CONV_LIST_NON_STRING, dst_nm->get_type()->get_name().c_str())));
-                            Interpreter::add_converter(src_str->get_value(), s2->get_value(), fn);
+                            formats.push_back({src_str->get_value(), s2->get_value()});
+                        }
+                        for (auto [s1, s2]: formats) {
+                            Interpreter::add_converter(s1, s2, fn);
                         }
                         return;
                     }
@@ -1646,7 +1654,10 @@ void Annotate::exec(Interpreter *vm) {
                         for (auto src_nm : src_frm->get_vals()) {
                             auto s1 = dyn_cast<StringValue>(src_nm);
                             op_assert(s1, mslib::create_type_error(diags::Diagnostic(*vm->get_src_file(), diags::CONV_LIST_NON_STRING, src_nm->get_type()->get_name().c_str())));
-                            Interpreter::add_converter(s1->get_value(), dst_str->get_value(), fn);
+                            formats.push_back({s1->get_value(), dst_str->get_value()});
+                        }
+                        for (auto [s1, s2]: formats) {
+                            Interpreter::add_converter(s1, s2, fn);
                         }
                         return;
                     }
@@ -1658,6 +1669,21 @@ void Annotate::exec(Interpreter *vm) {
     } else if (name == annots::GENERATOR) {
         op_assert(fn, mslib::create_type_error(diags::Diagnostic(*vm->get_src_file(), diags::GENERATOR_ON_NONFUN,
             d->get_type()->get_name().c_str())));
+        if (auto lv = dyn_cast<ListValue>(v)) {
+            if (lv->size() > 1) {
+                // We have to first typecheck so that we dont push when the annotation is incorrect
+                std::unordered_set<ustring> formats;
+                for (auto src_nm : lv->get_vals()) {
+                    auto s1 = dyn_cast<StringValue>(src_nm);
+                    op_assert(s1, mslib::create_type_error(diags::Diagnostic(*vm->get_src_file(), diags::GEN_LIST_NON_STRING, src_nm->get_type()->get_name().c_str())));
+                    formats.emplace(s1->get_value());
+                }
+                for (auto s: formats) {
+                    Interpreter::add_generator(s, fn);
+                }
+                return;
+            }
+        }
         auto args = get_str_list_annot(v, 1, name, vm);
         Interpreter::add_generator(args[0], fn);
     } else if (name == annots::MAIN) {

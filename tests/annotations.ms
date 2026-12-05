@@ -15,3 +15,15 @@ try {
     class V {}
 } catch (e:NameError)
     "caught\n"
+
+try {
+@generator(["HTML", ["html1", "html2"], "html5"])
+fun gen2(txt) {}
+} catch (e:TypeError)
+    "caught\n"
+
+try {
+@converter(["md12", "bg"], ["o1", true, "hf"])
+fun conv(txt) {}
+} catch (e:TypeError)
+    "caught\n"

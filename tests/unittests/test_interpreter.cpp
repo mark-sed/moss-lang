@@ -75,7 +75,7 @@ m.v = true
 }
 
 /** Test to make sure that object and class has access only to its attributes */
-TEST(Interpreter, ConverterLists){
+TEST(Interpreter, ConverterAndGeneratorLists){
     ustring code = R"(
 @converter(["m", "m1", "m2"], ["n", "n1", "n2", "n3"])
 fun fmn(txt) {}
@@ -88,6 +88,9 @@ fun fmn3(txt) {}
 
 @converter(["p1", "p2", "p3"], "z1")
 fun fmn3(txt) {}
+
+@generator(["zHTML", "zhtml", "zhtml5"])
+fun gen1(txt) {}
 )";
 
     SourceFile sf(code, SourceFile::SourceType::STRING);
@@ -121,6 +124,10 @@ fun fmn3(txt) {}
     EXPECT_EQ(i->get_converter("p3", "z1").size(), 1);
 
     EXPECT_EQ(i->get_converter("m", "k").size(), 0);
+
+    EXPECT_NE(i->get_generator("zHTML"), nullptr);
+    EXPECT_NE(i->get_generator("zhtml"), nullptr);
+    EXPECT_NE(i->get_generator("zhtml5"), nullptr);
 
     delete i;
     delete bc;
