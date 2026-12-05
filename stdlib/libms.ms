@@ -2420,6 +2420,16 @@ fun csv2html(txt) {
     return parser.to_html()
 }
 
+@converter("csv", "json")
+fun csv2json(txt) {
+    d"Converter from csv to json (list of objects)."
+
+    import csv_parser
+    parsed = csv_parser.dict_reader(txt)
+    // List of dicsts from csv_parser is correct json
+    return parsed
+}
+
 }
 
 space Generators {

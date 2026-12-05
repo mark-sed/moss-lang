@@ -2484,6 +2484,16 @@ a|b|c|
 """, name, """|1\\|2\\|3\\||
 |a\\|b\\|c\\||\n""", "", exec=true, args="-f md")
 
+    ~expect_pass("""
+csv\"\"\"
+name,id,age,note
+Mira,0,24,
+Marek,1,29,owner
+Petr,2,61,admin
+\"\"\"
+""", name, """[{"name": "Mira", "id": "0", "age": "24", "note": ""}, {"name": "Marek", "id": "1", "age": "29", "note": "owner"}, {"name": "Petr", "id": "2", "age": "61", "note": "admin"}]""",
+    exec=true, args="-f json")
+
     // TODO: add test for html
 }
 
